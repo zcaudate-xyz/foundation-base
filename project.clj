@@ -216,9 +216,9 @@
           :metadata {:doc/format :markdown}
           :source-uri "https://github.com/zcaudate-xyz/foundation-base/blob/main/{filepath}#L{line}"}
   #_#_:repositories [["atlassian" "https://maven.artifacts.atlassian.com/"]]
-  :source-paths      ["src" "src-lang" "src-refactor"]
+  :source-paths      ["src" "src-lang" "src-refactor" "src-config"]
   :test-paths        ["test" "test-lang"]
-  :resource-paths    ["resources" "src-build"
+  :resource-paths    ["resources" "resources-config" "src-build"
                       "src-extra" "src-doc" "test-data" "test-code"]
   :java-source-paths ["src-java" "test-java"]
   :java-output-path  "target/classes"

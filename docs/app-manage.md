@@ -365,3 +365,137 @@ from the example directory. The declared `page-model-verification` check owns th
 Clojure assertions and includes the emitted manager UI/HTTP workflow. Unsupported
 operations are blocked, positive expectations cannot pass on errors, and source or
 artifact edits invalidate runtime receipts and previous evidence.
+
+## Configuration-based projects
+
+`app.manage.config` compiles an EDN map into the existing project interface;
+`lein run -m app.manage.config config/workbench.edn` serves it, and adding
+`plan`, `check`, or other ordinary CLI arguments invokes the standard CLI.
+The loader performs no generation or process startup until explicitly serving
+or building. Restart the workbench after changing configuration.
+
+The optional `:base-project` symbol preserves an existing domain publication
+project. Targets declared in `:targets` extend its targets. Supported adapters:
+
+- `:publication`: resolve `:publication` to a map of publication descriptors
+  with `:path-resource` and `:create-fn`; load `:load` namespaces first. Renderers
+  return text without installing SQL or writing outputs.
+- `:make-modules`: resolve `:config` to a `std.make` config and render its default
+  module sections through the existing mock compiler. Copy sections remain explicit.
+- Pipeline step `:adapter :files-exist` checks a configured `:paths` vector and
+  reports missing files. Ordinary command/check/run steps retain their interface.
+
+A `:pages` map supplies a `:provider` function symbol and a `:sites` map (or var
+symbol) containing each site's `:source-root`. The provider returns page
+namespace/path/requirements declarations. The shared inventory qualifies page
+identities and routes by site, retaining the actual application `route` field.
+`:manifest` supplies its source roots and target dependencies. This adapter
+represents file-based Clojure pages; applications with custom routing or richer
+model registries can retain their own existing manifest provider.
+
+Services retain their existing `:id`, `:label`, `:url`, `:command`, `:directory`
+and `:env` declarations. Add `:companions` containing command/directory/env maps
+for watchers or other processes sharing that lifecycle. `:required-files` and
+`:required-message` provide dependency diagnostics before any command starts.
+`:preview-target` and optional `:preview-path` generate the linked preview.
+Commands use argument vectors. The shared Node runner supervises the group,
+propagates failures and termination, and leaves external services alone through
+the existing workbench service controller.
+
+The source and resource roots `src-config` and `resources-config` allow this
+adapter to be consumed alongside a pinned framework package during development.
+They are included in the Foundation build configuration and the `app.manage`
+package's namespace/resource selection. Serving materializes its runner and
+service declarations under the project's ignored `.cache/app.manage/config`.
+See StatsTrade's `config/workbench.edn` for a full multi-interface example.
+
+For a richer existing registry, use `:pages {:application my.pages/registry
+:operations my.operations/definitions}` instead of the file inventory adapter.
+The ordinary manifest compiler retains model/action contracts. Existing
+`:render` and `:run` function symbols in targets and checks also remain supported,
+so application-specific publishers do not need configuration-only wrappers.
+
+From Foundation, run `lein test :only app.manage.config-test` and
+`node --test test-js/app/manage/config-runner.test.mjs` for the configuration
+compiler and real companion-process lifecycle checks.
+
+## Installable agent workflow kit
+
+Run `lein run -m app.manage.agent-kit install --root . --config config/agent-kit.json`
+from a project with the packaged agent-kit resources. `--dry-run` previews changes.
+The portable distribution is also executable directly with Node. Installed
+repositories can run `node .app-manage/agent-runtime.mjs check --root .`;
+use the newer distribution's entry point for `upgrade`. `uninstall` refuses
+locally edited managed content. The manifest is `.app-manage/agent-kit.json`.
+
+`config/agent-kit.json` declares repository-specific layer roots, capability
+status, guides, project/Lein launcher, workbench URL and named action requests.
+The workbench declaration references this file through `:agent-kit {:config ...}`.
+Commands are submitted to the workbench's existing authenticated action queue;
+context and dependency planning do not require a running workbench. `doctor`
+reports its configured startup command and missing source roots.
+
+The installer preserves existing AGENTS.md text and adds managed root and scoped
+sections. Shared guides and the versioned portable runtime are committed under
+`.app-manage`; executable wrappers live in `scripts/agent`. No model credentials,
+model loop, editor or extra daemon are installed. Actions are trusted repository
+configuration, not an execution sandbox.
+
+Start with `scripts/agent/task start "acceptance criteria"`; add `--repair` for
+failure repair. Run `context`, `plan`, `generate`, `test`, `verify`, and `report`
+as applicable. `task show` resumes the current journal; `task close` allows a
+new task. Journals and run evidence are ignored under `.cache/app.manage/agent`.
+Repair verification requires a recorded failing action to pass on re-run.
+Completion requires all configured verification actions and positive test-count
+evidence; an incomplete or stale report is not a completion claim. No automatic
+SQL installation, deployment, infrastructure provisioning or task replay occurs.
+
+Test the portable distribution with
+`node --test test-js/app/manage/agent-kit.test.mjs` from Foundation.
+
+## Independent environment console (.9)
+
+`config/environments.json` is a data-only descriptor. The portable controller is
+shipped at `assets/app.manage/environments/controller.mjs`; installed projects
+can run `make environments` without app dependencies, builds or running services.
+The workbench's Environments link reconnects to this separate controller. It is
+not part of the application process group. Closing it leaves owned resources
+running; restarting recovers their recorded identities. Restart the console after
+changing its descriptor. State/logs live in `.cache/app.manage/environments`.
+
+Descriptors contain `platform`, `port`, `versions` (id/label/path), `resources`
+(id, optional version/directory/env, start/stop argument vectors, dependencies,
+probes and deadlines), and `environments` (id/label/version/kind/resources/probes).
+A resource can select a registered checkout through its `version` property.
+Native processes use recorded start identity and owned process groups. A resource
+with explicit start/stop commands must supply a read-only `identity` command
+(such as Docker inspect's container ID). Already healthy external resources are
+observed without adoption. Shared resources remain running while another active
+environment requires them. `mode: oneshot` denotes explicit preparation.
+
+Probes support `http` (URL, optional statuses/headers), `tcp` (host/port), and
+read-only `command` vectors. `timeout_ms` bounds each probe. `from_env` references
+in env/header maps resolve host environment variables without returning their
+values through snapshots. Remote environments prohibit lifecycle operations and
+command probes. Environment probes and aggregated service health are separate
+from process lifecycle; parent nodes summarize active environments. Logs are
+bounded and scrub configured secrets/credential URLs/JWTs. Configuration commands
+are trusted local code, not a security sandbox. Remote endpoint descriptors must
+be configured explicitly; none are invented by the installer.
+
+CLI examples: `node .app-manage/environments.mjs status .`, `start . default`,
+`stop . default`, `stop . default web`, and `check . default`. Mutations return queued operation
+IDs; status includes operation outcomes. Failed starts retain successful services.
+The old session-owned Servers controls remain available; use Environments for
+persistent resources rather than attempting to adopt their occupied ports there.
+
+The release recipe `python3 scripts/package-environments.py` builds and locally
+installs `4.1.9-web-pipeline.9` from the existing preview-groups baseline plus the
+source/resource extension roots. It preserves preview-group support and leaves
+prior artifacts untouched. Test with `node --test test-js/app/manage/environments.test.mjs`.
+
+The environment tree is platform → environment → services. Checkout/version/revision
+are metadata on each environment. Missing environment names default to `default`;
+health `unknown` is displayed explicitly as “health: not checked”. The installed
+`dev` environment has been renamed to `default`; `legacy_ids` preserves its
+resource leases and operation history when the controller restarts.

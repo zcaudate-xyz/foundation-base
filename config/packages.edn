@@ -6,7 +6,8 @@
  xyz.zcaudate/app.manage
  {:description "Clojure application builds, integration checks, watching and management UI"
   :include [[app.manage :complete]]
-  :bundle [{:path "resources" :include ["assets/app.manage"]}]}
+  :bundle [{:path "resources" :include ["assets/app.manage"]}
+           {:path "resources-config" :include ["assets/app.manage"]}]}
 
  xyz.zcaudate/code.mcp
  {:description "java-sdk MCP wrappers and RAG scaffolding"
